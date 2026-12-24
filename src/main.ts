@@ -5,9 +5,12 @@ import { loadFonts } from './systems/fonts';
 import { computeLayout, DESIGN_W } from './utils/responsiveLayout';
 import { SCENES } from './scenes';
 import { crashGuard } from './systems/crashGuard';
+import { restoreFromLink } from './systems/restoreLink';
+import { save } from './systems/SaveManager';
 
 async function boot() {
   if (Capacitor.isNativePlatform()) void import('./systems/liveUpdate').then((m) => m.liveUpdate()).catch(() => { /* offline: keep the current build */ });
+  try { await restoreFromLink(save); } catch { /* no secure context: start normally */ }
   // make sure the display fonts (incl. Turkish glyphs) are ready before any text is rasterized
   try { await loadFonts(); } catch { /* fall back to system fonts */ }
   const { height } = computeLayout();
