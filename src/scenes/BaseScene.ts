@@ -107,10 +107,10 @@ export class BaseScene extends Phaser.Scene {
     this.popup(760, 640, save().data.lives > 0 ? t('lives') : t('no_lives'), (c, close) => {
       const pill = valuePill(this, 0, -110, 300, 130, 'heart', '', { size: 76 });
       const info = ink(this, 0, 40, '', 44);
-      const btn = new Button(this, 0, 190, 560, 120, t('refill_n', { n: ECONOMY.refillLivesCoins }), 'pink', () => {
-        if (!save().refillLives()) { this.toast(save().data.lives >= ECONOMY.maxLives ? t('lives_full') : t('not_enough_coins'), '#FF8A7C'); return; }
-        audio.play('coin'); close(); onReady?.();
-      }, { size: 40 });
+      const btn = new Button(this, 0, 190, 560, 120, t('refill_n', { n: ECONOMY.refillLivesGems }), 'pink', () => {
+        if (!save().refillLives()) { this.toast(save().data.lives >= ECONOMY.maxLives ? t('lives_full') : t('not_enough_gems'), '#FF8A7C'); return; }
+        audio.play('chest'); close(); onReady?.();
+      }, { size: 40, icon: 'gem' });
       c.add([pill, info, btn]);
       const update = () => {
         const wait = save().syncLives(), inf = save().infiniteLivesLeft();

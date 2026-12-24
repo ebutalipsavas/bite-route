@@ -1,7 +1,7 @@
 import COUNTRY_PROPS from '../data/countryProps.json';
 
 /** Runtime texture keys -> files in public/assets. Art is generated into art/generated and installed by tools/install-art.mjs. */
-export const COURIER_IDS = ['gigi', 'eagle', 'crane', 'wolf', 'xolo', 'rooster', 'panda', 'tiger', 'toucan', 'bear'] as const;
+export const COURIER_IDS = ['gigi', 'sparrow', 'eagle', 'crane', 'wolf', 'xolo', 'rooster', 'panda', 'tiger', 'toucan', 'bear'] as const;
 export const POSES = ['stand', 'happy', 'sad', 'ride'] as const;
 
 export const IMAGES: Record<string, string> = {

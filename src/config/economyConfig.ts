@@ -22,7 +22,7 @@ export const ECONOMY = {
   streakForBooster: 3, // first clears in a row (a lost level resets the streak)
   maxLives: 5,
   lifeRegenMin: 30, // one life back every 30 minutes
-  refillLivesCoins: 500, // lives are bought with coins, not gems
+  refillLivesGems: 100, // all lives back at once, paid with gems
   // unlimited lives are a rare, earned treat (as in the big match games), never a daily handout:
   countryInfLives: 60, // finishing a country (each 50th level, first clear): 1 hour
   leagueInfLives: [60, 30, 15], // weekly league podium

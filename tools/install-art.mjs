@@ -1,5 +1,6 @@
 // Copies generated art (art/generated, produced with Codex image generation from art/prompts) into public/assets,
 // trimmed and resized for runtime. Re-run any time new art lands; missing sources are skipped.
+// Only some of it: node tools/install-art.mjs couriers/wolf couriers/sparrow   (sources that start with one of these)
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(ROOT, 'art/generated');
 const OUT = path.join(ROOT, 'public/assets');
-const COURIERS = ['gigi', 'eagle', 'crane', 'wolf', 'xolo', 'rooster', 'panda', 'tiger', 'toucan', 'bear'];
+const COURIERS = ['gigi', 'sparrow', 'eagle', 'crane', 'wolf', 'xolo', 'rooster', 'panda', 'tiger', 'toucan', 'bear'];
 
 const jobs = []; // [src, dst, maxSide, format]
 for (const id of COURIERS) {
@@ -49,8 +50,9 @@ jobs.push(['arcade/road.png', 'arcade/road.webp', 1080, 'webp']);
 for (const k of ['rider', 'cone', 'puddle', 'crate', 'icon_dash', 'pan', 'bone', 'rotten', 'chili_bomb', 'icon_catch', 'icon_stack', 'icon_slice', 'icon_simon', 'tray', 'dough', 'knife']) jobs.push([`arcade/${k}.png`, `arcade/${k}.png`, 400, 'png']);
 jobs.push(['currencies/gigi_token.png', 'currencies/coin.png', 512, 'png']); // the main gold coin carries Gigi's silhouette
 
+const only = process.argv.slice(2), todo = only.length ? jobs.filter(([src]) => only.some((o) => src.startsWith(o))) : jobs;
 let done = 0, missing = [];
-for (const [src, dst, max, fmt] of jobs) {
+for (const [src, dst, max, fmt] of todo) {
   const from = path.join(SRC, src);
   if (!fs.existsSync(from)) { missing.push(src); continue; }
   const to = path.join(OUT, dst);
@@ -60,5 +62,5 @@ for (const [src, dst, max, fmt] of jobs) {
   else await img.trim({ threshold: 1 }).resize(max, max, { fit: 'inside' }).webp({ quality: 90, alphaQuality: 95, effort: 5 }).toFile(to.replace(/\.png$/, '.webp'));
   done++;
 }
-console.log(`installed ${done}/${jobs.length}`);
+console.log(`installed ${done}/${todo.length}`);
 if (missing.length) console.log('missing:', missing.join(', '));

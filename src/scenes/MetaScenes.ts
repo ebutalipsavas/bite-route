@@ -3,7 +3,7 @@ import { DAILY_REWARDS, ECONOMY, IAP_ENABLED, PACKS } from '../config/economyCon
 import { BoosterId } from '../core/types';
 import { ACH_TRACKS, achDone, achGoal, achReward, COUNTRIES, COUNTRY_INGREDIENTS, COUNTRY_PROPS, countryOf, COURIERS, INGREDIENT_TEX, INTERIOR, RENOVATION, VEHICLES } from '../data/gameData';
 import REST from '../data/restLayers.json';
-import { BEAM_Y, CHANDELIERS, COUNTRY, CUSTOMERS, GROUND_Y, HOST, INSIDE, LANTERNS, OUTSIDE, Spot, spotOf } from '../data/restaurantLayout';
+import { ARROWS_Y, BEAM_Y, CHANDELIERS, COUNTRY, CUSTOMERS, HOST, INSIDE, LANTERNS, OUTSIDE, Spot, spotOf } from '../data/restaurantLayout';
 import { courierArt, CUSTOMER_IDS, IMAGES, PROP_TASKS, REST_LAYERS } from '../systems/assets';
 import { customerLevel, eventLevel, LAST_PLAYABLE } from '../data/levels';
 import { audio } from '../systems/AudioManager';
@@ -67,7 +67,7 @@ export class RestaurantScene extends BaseScene {
     if (open.length > 1) {
       const i = open.findIndex((c) => c.id === this.country);
       const go = (k: number) => this.scene.restart({ country: open[(i + k + open.length) % open.length].id });
-      const y = this.H * 0.343; // over the walls, clear of the furniture and the customers
+      const y = RestaurantScene.at(art, 0, ARROWS_Y[inside ? 'inside' : 'outside']).y; // over the walls, clear of the furniture and the customers
       const l = new IconButton(this, 70, y, 110, 'arrow', () => go(-1), { color: 'blue', iconScale: 0.36 }).setDepth(51);
       (l.list[1] as Phaser.GameObjects.Image).setFlipX(true);
       new IconButton(this, this.W - 70, y, 110, 'arrow', () => go(1), { color: 'blue', iconScale: 0.36 }).setDepth(51);
@@ -120,13 +120,15 @@ export class RestaurantScene extends BaseScene {
 
   /** a point of the restaurant art (fractions) on the screen */
   private static at(art: Phaser.GameObjects.Image, fx: number, fy: number) { return { x: art.x + (fx - 0.5) * art.displayWidth, y: art.y - (1 - fy) * art.displayHeight }; }
+  /** what stands lower on the screen is closer to the viewer */
+  private static depthAt(fy: number) { return 10 + fy * 10; }
   /** one piece at its place in the plan; pieces that stand on the ground get a contact shadow, the lower ones on the screen are in front */
   private put(art: Phaser.GameObjects.Image, tex: string, spot: Spot, tint = 0xffffff) {
-    const q = RestaurantScene.at(art, spot.x, spot.y), depth = 10 + spot.y * 10;
+    const q = RestaurantScene.at(art, spot.x, spot.y), depth = RestaurantScene.depthAt(spot.y);
     const img = this.add.image(q.x, q.y, tex).setOrigin(0.5, spot.origin ?? 1).setAngle(spot.angle ?? 0).setDepth(depth);
     img.setScale(spot.w ? (art.displayWidth * spot.w) / img.width : (art.displayHeight * spot.h!) / img.height);
     if (tint !== 0xffffff) img.setTint(tint);
-    if (spot.origin === undefined && spot.y > GROUND_Y) img.setData('ground', true), this.add.ellipse(q.x, q.y - 5, img.displayWidth * 0.86, img.displayWidth * 0.13, 0x1a0a00, 0.32).setDepth(depth - 0.01);
+    if (spot.origin === undefined && !spot.hang) img.setData('ground', true), this.add.ellipse(q.x, q.y - 5, img.displayWidth * 0.86, img.displayWidth * 0.13, 0x1a0a00, 0.32).setDepth(depth - 0.01);
     return img;
   }
   private static tintOf(id: string) { return RENOVATION.find((x) => x.id === id)!.options[save().data.renovation.choices[id] ?? 0].tint; }
@@ -149,10 +151,10 @@ export class RestaurantScene extends BaseScene {
       const si = taken.findIndex((x) => !x);
       if (si < 0) return;
       taken[si] = true;
-      const k = ids[(n++ + Math.floor(Date.now() / 60000)) % ids.length], q = spots[si];
-      const sh = this.add.ellipse(this.W + 140, q.y - 4, 120, 22, 0x000000, 0.28).setDepth(17); // the free lane starts at the right edge
-      const c = this.add.image(sh.x, q.y, `cust_${k}`).setOrigin(0.5, 1).setDepth(18);
+      const k = ids[(n++ + Math.floor(Date.now() / 60000)) % ids.length], q = spots[si], depth = RestaurantScene.depthAt(CUSTOMERS.spots[si].y);
+      const c = this.add.image(this.W + 200, q.y, `cust_${k}`).setOrigin(0.5, 1).setDepth(depth); // the free lane starts at the right edge
       c.setScale((art.displayHeight * CUSTOMERS.h) / c.height).setFlipX(true);
+      const sh = this.add.ellipse(c.x, q.y - 4, c.displayWidth * 0.7, c.displayWidth * 0.12, 0x1a0a00, 0.32).setDepth(depth - 0.01);
       // walk in with a bobbing step
       const bob = this.tweens.add({ targets: c, y: q.y - 14, duration: 160, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       this.tweens.add({ targets: [c, sh], x: q.x, duration: 1500, ease: 'Sine.out', onComplete: () => {
@@ -336,8 +338,9 @@ export class CouriersScene extends BaseScene {
     this.bg('bg_collection');
     this.addHud('menu');
     const d = save().data, bot = this.P(278, 857), bh = this.S(102);
-    // two rows of five mascots, country order; everything above is stacked from the buttons up so it fits every screen height
-    const slot = (this.W - 40) / 5, cw = slot - 12, ch = cw * 1.32, gridTop = bot.y - bh / 2 - 24 - (ch + 14) * 2;
+    // Gigi, the game's own mascot, has a wide card of her own; the ten country mascots follow in country order (4 columns, 3 rows).
+    // Everything above is stacked from the buttons up so it fits every screen height
+    const slot = (this.W - 40) / 4, cw = slot - 12, ch = cw * 0.74, gridTop = bot.y - bh / 2 - 24 - (ch + 12) * 3;
     const titleY = gridTop - 100, feet = titleY - 100;
     const actorH = Math.min(this.S(250), feet - this.safeTop - 190);
     // the courier stands next to its parked scooter, both on the same street line
@@ -347,17 +350,22 @@ export class CouriersScene extends BaseScene {
     if (this.textures.exists(veh)) stand(veh, this.W * 0.67, actorH * 0.62);
     banner(this, this.W / 2, titleY, this.S(480), t('couriers'), this.S(40));
     COURIERS.forEach((c, i) => {
-      const card = this.add.container(20 + slot * ((i % 5) + 0.5), gridTop + ch / 2 + Math.floor(i / 5) * (ch + 14));
+      const star = !c.country, at = star ? 0 : i + 1, w = star ? cw + slot : cw; // the star's card is two slots wide
+      const card = this.add.container(20 + slot * (at % 4) + 6 + w / 2, gridTop + ch / 2 + Math.floor(at / 4) * (ch + 12));
       const owned = d.couriers.unlocked.includes(c.id), sel = d.couriers.selected === c.id;
-      if (sel) card.add(this.add.image(0, 0, 'tile_glow').setDisplaySize(cw * 1.14, ch * 1.1));
-      card.add(nine(this, 0, 0, 'btn_sq_ivory', cw, ch, 40));
-      const im = this.add.image(0, -ch * 0.1, `${c.id}_stand`);
-      card.add(im.setScale(Math.min((cw * 0.84) / im.width, (ch * 0.68) / im.height)));
-      card.add(fit(this.add.image(-cw * 0.28, -ch * 0.36, `flag_${c.country}`), cw * 0.28));
-      if (owned) card.add(ink(this, 0, ch * 0.36, c.name, cw * 0.17));
-      else card.add([fit(this.add.image(-cw * 0.24, ch * 0.36, 'coin'), cw * 0.24), ink(this, cw * 0.1, ch * 0.36, String(c.price), cw * 0.19)]);
-      if (sel) card.add(fit(this.add.image(cw * 0.34, -ch * 0.38, 'check'), cw * 0.3));
-      card.setSize(cw, ch);
+      if (sel) card.add(this.add.image(0, 0, 'tile_glow').setDisplaySize(w + cw * 0.13, ch * 1.16));
+      card.add(nine(this, 0, 0, 'btn_sq_ivory', w, ch, 40));
+      // the mascot on the left; its flag, name and price on the right
+      const im = this.add.image(-w / 2 + cw * 0.27, 0, `${c.id}_stand`), tx = star ? cw * 0.24 : cw * 0.21;
+      card.add(im.setScale(Math.min((cw * 0.43) / im.width, (ch * 0.78) / im.height)));
+      if (star) card.add([ink(this, tx, -ch * 0.2, c.name, cw * 0.2), ink(this, tx, ch * 0.17, t(`ability_${c.id}`), cw * 0.115, '#3A5A8A').setWordWrapWidth(cw * 1.2)]);
+      else {
+        const name = ink(this, tx, ch * (owned ? 0.2 : 0.03), c.name, cw * 0.125);
+        card.add([fit(this.add.image(tx, -ch * (owned ? 0.13 : 0.25), `flag_${c.country}`), cw * (owned ? 0.3 : 0.23)), name.setScale(Math.min(1, (cw * 0.4) / name.width))]);
+        if (!owned) card.add([fit(this.add.image(tx - cw * 0.13, ch * 0.25, 'coin'), cw * 0.13), ink(this, tx + cw * 0.075, ch * 0.25, String(c.price), cw * 0.115)]);
+      }
+      if (sel) card.add(fit(this.add.image(w / 2 - cw * 0.09, -ch * 0.4, 'check'), cw * 0.24));
+      card.setSize(w, ch);
       pressFx(this, card, () => this.details(c.id));
     });
     const sel = COURIERS.find((c) => c.id === d.couriers.selected)!;
@@ -394,7 +402,7 @@ export class CouriersScene extends BaseScene {
     this.popup(900, 1150, c.name, (box, close) => {
       const art = this.add.image(0, -170, `${id}_stand`);
       box.add(art.setScale(Math.min(760 / art.width, 520 / art.height)));
-      box.add(fit(this.add.image(-300, -350, `flag_${c.country}`), 150));
+      if (c.country) box.add(fit(this.add.image(-300, -350, `flag_${c.country}`), 150));
       box.add(ink(this, 0, 170, t(`ability_${id}`), 42, '#0A2A66').setWordWrapWidth(760));
       box.add(ink(this, 0, 260, t('courier_equal'), 30, '#3A8A2A'));
       box.add(new Button(this, 0, 400, 500, 150, sel ? t('selected') : owned ? t('select') : String(c.price), sel ? 'gold' : owned ? 'green' : 'blue', () => {

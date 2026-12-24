@@ -1,10 +1,12 @@
 import { IngredientId } from '../core/types';
 import COUNTRY_PROPS from './countryProps.json';
 
-/** one mascot per country: its best-known animal and a common name from there; bought with coins (Gigi is everyone's first courier) */
-export interface CourierDef { id: string; name: string; country: string; price: number }
+/** Gigi is the game's own mascot and everyone's first courier: she belongs to no country. Every country has one mascot:
+ *  its best-known animal and a common name from there; bought with coins */
+export interface CourierDef { id: string; name: string; country?: string; price: number }
 export const COURIERS: CourierDef[] = [
-  { id: 'gigi', name: 'GIGI', country: 'italy', price: 0 },
+  { id: 'gigi', name: 'GIGI', price: 0 },
+  { id: 'sparrow', name: 'LUCA', country: 'italy', price: 500 },
   { id: 'eagle', name: 'JAMES', country: 'usa', price: 1000 },
   { id: 'crane', name: 'YUKI', country: 'japan', price: 1500 },
   { id: 'wolf', name: 'MEHMET', country: 'turkey', price: 2000 },

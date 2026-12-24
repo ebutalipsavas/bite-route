@@ -276,7 +276,7 @@ export class SaveManager {
   }
 
   refillLives(): boolean {
-    if (this.data.lives >= ECONOMY.maxLives || !this.spendCoins(ECONOMY.refillLivesCoins)) return false;
+    if (this.data.lives >= ECONOMY.maxLives || !this.spendGems(ECONOMY.refillLivesGems)) return false;
     this.data.lives = ECONOMY.maxLives; this.save(); return true;
   }
 
